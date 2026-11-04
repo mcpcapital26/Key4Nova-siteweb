@@ -1,71 +1,51 @@
 # Key4Nova — site corporate multilingue
 
-Site statique restauré depuis la présentation HTML fournie par le propriétaire : 18 pages en français, anglais et néerlandais, 21 ressources graphiques d’origine. Aucune dépendance de production. Publication automatique sur GitHub Pages à chaque push sur `main` (voir « Publication »).
+Site statique FR/EN/NL, avec offres et candidatures reliées au CRM Supabase existant. Le design et les ressources d’origine sont conservés. Les offres sont également rendues en HTML à la compilation pour leur indexation.
 
-## Aperçu
-
-Ouvrir `preview.html` directement dans un navigateur : toutes les pages, les images, les langues et les filtres sont inclus. Ce fichier est destiné à la relecture, pas au référencement.
-
-Pour parcourir les vraies URL localement, à la racine du dépôt :
+## Vérification locale
 
 ```sh
-python3 -m http.server 8000
-```
-
-Puis ouvrir http://localhost:8000. L’hébergement final doit servir les fichiers `index.html` des dossiers, ainsi que les ressources à la racine. Ne pas publier le dossier `scripts/` ni l’aperçu autonome en production.
-
-## Publication
-
-`.github/workflows/pages.yml` publie le site sur GitHub Pages à chaque push sur `main` (réglage requis : Settings → Pages → Build and deployment → Source : GitHub Actions). GitHub Pages sert le dépôt dans un sous-dossier (`https://mcpcapital26.github.io/Key4Nova-siteweb/`) alors que les pages pointent vers la racine (`/styles.css`, `/offres/`) : `scripts/build_pages.py` ajoute ce sous-dossier aux liens et ne publie que les fichiers publics (ni `scripts/`, ni `qa/`, ni `preview.html`, ni ce README). Les fichiers sources ne changent pas. Avec un domaine personnalisé, le sous-dossier est vide et les liens restent tels quels.
-
-Ouvrir un `index.html` directement depuis le disque ne fonctionne pas, pour la même raison : utiliser le serveur local ci-dessus ou `preview.html`.
-
-`404.html` est la page « introuvable » que GitHub Pages affiche pour toute adresse absente. Elle renvoie aussi les adresses de l’ancien site key4nova.com (Webflow : `/fr/privacy-policy`, `/fr/jobs/…`, `/about`, …) vers leur nouvelle page. Les conditions générales de l’ancien site (`/fr/terms`) n’ont pas d’équivalent.
-
-## Organisation
-
-- `index.html`, `entreprises/`, `offres/`, `flex/`, `insights/`, `a-propos/`, `confidentialite/` : pages françaises.
-- `en/`, `nl/` : pages équivalentes anglaises et néerlandaises (`en/privacy/`, `nl/privacy/` pour la confidentialité).
-- `confidentialite/`, `nl/privacy/`, `en/privacy/` : politique de confidentialité reprise mot pour mot de l’ancien site. À mettre à jour par Key4Nova : elle décrit une bannière de cookies que le nouveau site n’a pas, cite « Page » (reste d’un modèle) et ne couvre pas les candidatures envoyées par le formulaire.
-- `404.html` : page introuvable et redirections de l’ancien site (voir « Publication »).
-- `assets/` : logo, photos et illustrations extraits sans modification.
-- `styles.css` : styles de la présentation d’origine.
-- `refinements.css` : finitions communes et adaptations responsive.
-- `site.js` : menu mobile et filtres d’offres d’origine.
-- `navigation.js` : fermeture des menus, Échap, gestion du focus et libellés traduits.
-- `job-feed.js` : offres en direct depuis le CRM Key4Nova sur les pages carrières (voir ci-dessous).
-- `apply-form.js` : formulaire de candidature des pages carrières (voir ci-dessous).
-
-## Offres d’emploi
-
-Les pages `/offres/`, `/nl/vacatures/` et `/en/careers/` chargent dans le navigateur les offres qu’un recruteur a publiées dans le CRM (vue Supabase `public_job_offers`, offres ouvertes uniquement, les plus récentes d’abord). Aucun redéploiement n’est nécessaire pour qu’une nouvelle offre apparaisse. Le client n’est jamais affiché (« Via Key4Nova »).
-
-« Postuler » et « Candidature spontanée » ouvrent un formulaire (nom, e-mail, téléphone, CV PDF ou Word .docx de 5 Mo au plus, remarque, consentement). Il est envoyé à la fonction Supabase `website-application` (dépôt du CRM, `supabase/functions/`), qui revérifie tout, enregistre la candidature dans le CRM et prévient le recruteur du poste par Outlook. Les contrôles du navigateur ne servent qu’au confort du candidat. Si l’envoi échoue, le formulaire propose l’e-mail ; sans JavaScript, les liens restent des `mailto:` vers info@key4nova.com.
-
-Sans offre publiée, si le flux est injoignable ou si JavaScript est désactivé, la page affiche son message statique « aucune offre pour le moment » avec un lien de candidature spontanée.
-
-La clé `sb_publishable_…` de `job-feed.js` est publique par conception et ne lit que ce flux. Ne jamais ajouter au dépôt une autre clé Supabase (`sb_secret_…`, `service_role`), une URL de base de données ou un mot de passe. Le contenu du flux est affiché avec `textContent`, jamais `innerHTML`.
-
-## Vérification et export
-
-```sh
+python3 -m pip install -r scripts/requirements.txt
+python3 scripts/prepare_seo.py
 python3 scripts/validate.py
-node --check site.js
-node --check navigation.js
-python3 scripts/export_preview.py
+python3 scripts/test_seo.py
+python3 scripts/build_pages.py _site
+python3 scripts/validate.py _site
+python3 -m http.server 8000 --directory _site
 ```
 
-L’export régénère `preview.html` et les empreintes de cache des CSS et JS dans les pages. Le validateur vérifie les 18 routes, les ressources et ancres internes, les titres, descriptions, H1, langues et alternatives linguistiques. Il ne remplace pas une inspection visuelle ni un audit WCAG.
+Le build exige un accès au **flux public** Supabase. Une erreur ou une réponse incomplète bloque la génération et la publication ; aucune clé privée n’est nécessaire. `--jobs-file /chemin/flux.json` sert uniquement aux tests locaux déterministes, jamais au workflow de production.
 
-## À valider avant publication
+Pour simuler le sous-dossier GitHub Pages : `python3 scripts/build_pages.py _site /Key4Nova-siteweb`. Les pages de cet aperçu sont `noindex`, les canoniques restent sur `https://www.key4nova.com/`.
 
-- Validation humaine du rendu sur appareils réels. Les 18 pages ont passé les contrôles Chromium de débordement aux largeurs 320, 375, 768, 1024 et 1440 px ; voir `qa/VALIDATION.md`.
-- Relecture humaine des traductions et des contenus commerciaux.
-- Aucun système de candidature serveur n’est inclus : les candidatures aux offres du CRM passent par e-mail.
-- Liens externes, destinataires des e-mails et politique de confidentialité sur le site d’origine.
-- Domaine final pour ajouter des URL canoniques et des `hreflang` absolus. Les équivalences actuelles utilisent les chemins du site.
-- Mesures de performance et d’accessibilité sur l’hébergement final.
+Pour l’aperçu autonome de relecture : `python3 scripts/export_preview.py _site` après un build à la racine, puis ouvrir `preview.html`. GTM est retiré de cet aperçu. Sans argument, l’export utilise les pages sources et n’inclut pas les offres générées. Les formulaires et le flux d’offres nécessitent toujours une connexion réseau.
 
-Aucune publication sans autorisation du propriétaire.
+## Génération et publication
 
-Les captures avant/après et les résultats effectivement exécutés sont dans `qa/`. Le test navigateur optionnel utilise Playwright installé hors du projet : `PLAYWRIGHT_MODULE=/chemin/vers/playwright node scripts/browser-check.cjs` (serveur local sur le port 8000).
+- `scripts/prepare_seo.py` applique les deux extraits GTM exacts, la canonical, les hreflang absolus, Open Graph et les schémas communs. Il régénère les articles depuis `content/insights.json`.
+- `scripts/build_pages.py` copie une liste explicite de fichiers publics, génère les fiches d’offres et préremplit les listes dans le HTML initial. `scripts/`, `content/`, `docs/`, `qa/`, Supabase, README, ZIP et `preview.html` sont exclus de la sortie.
+- `sitemap.xml` est celui fourni par Jeremy, sans modification. Le build génère `sitemap-content.xml` pour les articles et offres et ajoute sa déclaration dans le `robots.txt` de sortie.
+- `.github/workflows/pages.yml` prépare, teste, compile et valide avant de publier sur GitHub Pages. Il conserve le déclenchement sur `main` et prévoit un rafraîchissement horaire des offres après une publication autorisée. Les tâches planifiées GitHub peuvent être retardées ou désactivées par GitHub : ce n’est pas une garantie de retrait instantané.
+- La configuration de domaine personnalisé et « Enforce HTTPS » doit être vérifiée dans GitHub Pages par le propriétaire. Aucun `CNAME` n’est inventé.
+
+**Ne pas pousser ni déclencher de publication sans autorisation du propriétaire.** Un push sur `main` déclenche le workflow existant.
+
+## Contenu et connexions
+
+Les 21 pages statiques restent en FR/EN/NL. Les 14 articles historiques sont restaurés dans leur langue d’origine : 13 EN, 1 FR, sans traduction inventée. Les archives des trois langues les référencent.
+
+Les fiches d’offres utilisent l’ID CRM stable : `/offres/ID/`, `/en/careers/ID/`, `/nl/vacatures/ID/`, uniquement dans les langues où un texte est réellement disponible. Les listes conservent le rafraîchissement navigateur via `job-feed.js`. Elles proposent la fiche générée, avec indication de sa langue. Une offre nouvellement publiée reste consultable dans la liste avant le prochain build ; sa fiche apparaît après la compilation suivante.
+
+`apply-form.js` et son endpoint `website-application` sont conservés : validation serveur, candidature, CV facultatif PDF/DOCX, consentement et recours e-mail. Aucun endpoint, clé ni règle Supabase n’a été remplacé. La clé `sb_publishable_…` est publique par conception ; ne jamais ajouter de clé secrète au dépôt.
+
+Les conditions de suivi, l’activation CMP, les limites d’expiration et le plan de redirections HTTP 301 sont détaillés dans [SEO-MIGRATION.md](SEO-MIGRATION.md).
+
+## Tests navigateur
+
+Playwright/Chromium est une dépendance de développement facultative, installée hors du projet :
+
+```sh
+PLAYWRIGHT_MODULE=/chemin/vers/playwright node scripts/browser-seo-check.cjs
+```
+
+Le serveur doit servir `_site` sur le port 8000 ; adapter `SEO_BUILD_DIR` au chemin du build (défaut : `/tmp/key4nova-site`). Le test avancé fourni utilise l’offre réelle 97 comme cas de contrôle et une copie de HEAD dans `/tmp/key4nova-before` pour la comparaison visuelle. Les POST de candidatures sont interceptés : aucun candidat de test n’est envoyé au CRM. Voir le rapport local pour les résultats effectivement exécutés.

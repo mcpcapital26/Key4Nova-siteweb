@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "title": "Vos choix de cookies",
+    "message": "Vous pouvez accepter, refuser ou personnaliser les cookies non essentiels.",
+    "accept": "Tout accepter",
+    "reject": "Tout refuser",
+    "settings": "Personnaliser",
+    "save": "Enregistrer mes choix",
+    "reopen": "Paramètres des cookies"
+  },
+  "en": {
+    "title": "Your cookie choices",
+    "message": "You can accept, reject or customise non-essential cookies.",
+    "accept": "Accept all",
+    "reject": "Reject all",
+    "settings": "Customise",
+    "save": "Save my choices",
+    "reopen": "Cookie settings"
+  },
+  "nl": {
+    "title": "Uw cookiekeuzes",
+    "message": "U kunt niet-essentiële cookies accepteren, weigeren of aanpassen.",
+    "accept": "Alles accepteren",
+    "reject": "Alles weigeren",
+    "settings": "Aanpassen",
+    "save": "Mijn keuzes opslaan",
+    "reopen": "Cookie-instellingen"
+  }
+}

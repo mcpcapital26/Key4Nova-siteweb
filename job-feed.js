@@ -15,6 +15,7 @@
   // Supabase's publishable key: designed to sit in a web page. It can read the published
   // offers and nothing else in the CRM. Never put any other Supabase key in this site.
   var PUBLIC_KEY = 'sb_publishable_rYbBlhO4y_hpiwNG3NggRQ_2ZjCtQVs';
+  var pageManifest = {};
   var EXCERPT = 220;
   var TIMEOUT = 8000;
 
@@ -83,13 +84,28 @@
     article.appendChild(el('h3', '', offer.title));
     article.appendChild(el('div', 'offer-company', words.via));
     if (text) {
-      article.appendChild(el('p', 'offer-excerpt', excerpt(text)));
+      var contentLang = [lang, 'fr', 'nl', 'en'].filter(function (code) { return typeof offer['text_' + code] === 'string' && offer['text_' + code].trim(); })[0] || lang;
+      var preview = el('p', 'offer-excerpt', excerpt(text));
+      preview.lang = contentLang;
+      article.appendChild(preview);
       if (flat(text).length > EXCERPT) {
         var details = el('details', 'offer-full');
         details.appendChild(el('summary', '', words.read));
-        details.appendChild(el('p', 'offer-body', text));
+        var fullText = el('p', 'offer-body', text);
+        fullText.lang = contentLang;
+        details.appendChild(fullText);
         article.appendChild(details);
       }
+    }
+    var versions = pageManifest[String(offer.id)];
+    if (versions) {
+      var actual = versions[lang] ? lang : Object.keys(versions)[0];
+      var script = document.querySelector('script[src*="job-feed.js"]');
+      var base = script ? new URL('.', script.src) : null;
+      var detail = el('a', 'text-link', words.read + ' (' + actual.toUpperCase() + ') ↗');
+      detail.href = base ? new URL(versions[actual].replace(/^\//, ''), base).href : versions[actual];
+      detail.lang = actual;
+      article.appendChild(detail);
     }
     var apply = el('a', 'text-link', words.apply + ' ');
     apply.href = 'mailto:info@key4nova.com?subject=' +
@@ -108,7 +124,21 @@
   function render(offers) {
     if (!Array.isArray(offers)) throw new Error('Unexpected feed');
     offers = offers.filter(function (offer) { return offer && typeof offer.title === 'string' && offer.title; });
-    if (!offers.length) return; // keep the static "no offers right now" message
+    offers = offers.filter(function (offer) {
+      var expiry = offer.valid_through || offer.expires_at;
+      return !expiry || new Date(expiry) > new Date();
+    });
+    if (!offers.length) {
+      // A successful empty response must not leave old prerendered jobs visible.
+      list.querySelectorAll('[data-job-card]').forEach(function (card) { card.remove(); });
+      if (!list.querySelector('.offers-empty')) {
+        var empty = el('div', 'offers-empty');
+        empty.appendChild(el('p', '', {fr: 'Aucune offre ouverte pour le moment.', en: 'No open vacancies at the moment.', nl: 'Momenteel geen openstaande vacatures.'}[lang]));
+        list.appendChild(empty);
+      }
+      document.dispatchEvent(new CustomEvent('key4nova:jobs-updated'));
+      return;
+    }
     // Cards are built first, so a bad entry cannot leave the list half emptied.
     var cards = document.createDocumentFragment();
     offers.forEach(function (offer) { cards.appendChild(card(offer)); });
@@ -129,7 +159,12 @@
     done();
   }, TIMEOUT);
 
-  fetch(FEED_URL + '?select=*&order=published_at.desc', {
+  var ownScript = document.querySelector('script[src*="job-feed.js"]');
+  var manifestUrl = window.KEY4NOVA_JOB_PAGES ? null : new URL('job-pages.json', ownScript ? ownScript.src : location.href);
+  var manifest = (window.KEY4NOVA_JOB_PAGES ? Promise.resolve({ok:true,json:function () { return Promise.resolve(window.KEY4NOVA_JOB_PAGES); }}) : fetch(manifestUrl, { signal: controller ? controller.signal : undefined })).then(function (response) {
+    return response.ok ? response.json() : {};
+  }).then(function (data) { pageManifest = data; }).catch(function () {});
+  var feed = fetch(FEED_URL + '?select=*&order=published_at.desc', {
     headers: { apikey: PUBLIC_KEY },
     signal: controller ? controller.signal : undefined,
   })
@@ -137,7 +172,7 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     })
-    .then(render)
+    .then(function (offers) { return manifest.then(function () { render(offers); }); })
     .catch(function () { /* keep the static message */ })
     .then(function () {
       clearTimeout(timer);

@@ -109,3 +109,8 @@ html{scroll-padding-top:24px}body{line-height:1.65}main{overflow-wrap:break-word
 /* Official white Mercedes-Benz star retains its dark brand background. */
 .client-logo-mercedes img{background:#000;padding:9px;box-sizing:content-box;max-height:36px}
 @media(max-width:680px){.client-logo-mercedes img{max-height:28px;padding:7px}}
+
+/* Restored long-form articles use the existing type, colors and spacing. */
+.insight-body{max-width:800px}.insight-body p,.insight-body li{line-height:1.8}.insight-body h2,.insight-body h3{margin-block:2em .75em}.insights-archive li{padding-block:10px;overflow-wrap:anywhere}.contact-email a{color:inherit;text-decoration:underline}.offer-card a{overflow-wrap:anywhere}
+
+.insight-date,.insights-hero .text-link{color:#c4cfe0}.legal-text .btn-blue{color:#fff}

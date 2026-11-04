@@ -1,0 +1,11 @@
+# Internal migration references: never publish or commit.
+/key4nova-kit-pour-codex.zip
+/docs/seo-migration/
+/PROMPT_A_COLLER_DANS_CODEX.md
+/LISEZ_MOI_EN_PREMIER.md
+/_site/
+/__pycache__/
+**/__pycache__/
+
+# Local migration review, derived from internal source CSV.
+/qa/redirect-review.csv

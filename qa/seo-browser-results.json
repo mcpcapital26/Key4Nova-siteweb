@@ -1,0 +1,19 @@
+{
+  "checks": 197,
+  "routes": 36,
+  "widths": [
+    320,
+    375,
+    768,
+    1024,
+    1440
+  ],
+  "mockApplicationPosts": 4,
+  "realApplicationPosts": 0,
+  "homepagePixelComparison": "identical at 375 and 1440",
+  "errors": [],
+  "finalContrastFollowup": {
+    "checks": 15,
+    "errors": []
+  }
+}

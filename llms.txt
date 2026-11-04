@@ -1,0 +1,22 @@
+# Key4Nova
+
+> Recruitment in Belgium: Life Sciences, Healthcare and industry. / Recrutement en Belgique : Life Sciences, Healthcare et industrie. / Rekrutering in België: Life Sciences, Healthcare en industrie.
+
+## Français
+- [Présentation](https://www.key4nova.com/)
+- [Services](https://www.key4nova.com/entreprises/)
+- [Offres](https://www.key4nova.com/offres/)
+- [Contact](https://www.key4nova.com/a-propos/#contact)
+
+## English
+- [About](https://www.key4nova.com/en/about/)
+- [Services](https://www.key4nova.com/en/companies/)
+- [Careers](https://www.key4nova.com/en/careers/)
+- [Insights](https://www.key4nova.com/en/insights/)
+
+## Nederlands
+- [Over ons](https://www.key4nova.com/nl/over-ons/)
+- [Diensten](https://www.key4nova.com/nl/bedrijven/)
+- [Vacatures](https://www.key4nova.com/nl/vacatures/)
+
+Contact: info@key4nova.com. Job availability is determined by the published CRM feed; consult the individual vacancy and its original language.

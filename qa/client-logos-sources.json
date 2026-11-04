@@ -9,6 +9,22 @@
     "alcyon": "https://cdn.prod.website-files.com/65af8111263c2c5d3f2af14f/660c1081402b7e92f73f57bf_Key4Nova%20-%20Alcyon.png",
     "cerba": "https://cdn.prod.website-files.com/65af8111263c2c5d3f2af14f/660c1081f5eda468ee022056_Key4Nova%20-%20Cerba.png",
     "hako": "https://cdn.prod.website-files.com/65af8111263c2c5d3f2af14f/660c1081b195edfb760d7d7e_Key4Nova%20-%20Hako.png",
-    "axa": "https://cdn.prod.website-files.com/65af8111263c2c5d3f2af14f/660c10827b521d5fe15f85c6_Key4Nova%20-%20Axa.png"
-  }
+    "axa": "https://cdn.prod.website-files.com/65af8111263c2c5d3f2af14f/660c10827b521d5fe15f85c6_Key4Nova%20-%20Axa.png",
+    "altrad": "https://www.altrad.com/files/medias/images/Altrad_72_RVB_120-120.jpg",
+    "milcobel": "https://milcobel.com/public/images/milcobel-logo.svg",
+    "insentials": "https://insentials.com/cdn/shop/files/insentials_logo_green.png?v=1789557122&width=500",
+    "easyfairs": "https://www.easyfairs.com/wp-content/uploads/2023/10/logo-easyfairs.svg",
+    "cofinimmo": "https://www.cofinimmo.com/media/ag0k1wg4/logo_cofinimmo.svg",
+    "audika": "https://assets-we.rt.demant.com/-/media/project/retail/shared/images/logos-196-x-196/audika-pos-rgb.svg?iar=0&rev=9fc239b3b01147a4ada82e52037e408c&hash=D3A7A0BB0113D85D41C2C26F23153949",
+    "mercedes-benz": "https://media.mercedes-benz.com/assets/img/mb_logo_star.svg"
+  },
+  "verified_names": [
+    "Altrad",
+    "Mercedes-Benz",
+    "Milcobel",
+    "Easyfairs",
+    "Cofinimmo",
+    "Insentials",
+    "Audika"
+  ]
 }

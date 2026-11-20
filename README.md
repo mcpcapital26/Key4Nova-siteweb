@@ -24,7 +24,7 @@ Pour l’aperçu autonome de relecture : `python3 scripts/export_preview.py _sit
 
 - `scripts/prepare_seo.py` applique les deux extraits GTM exacts, la canonical, les hreflang absolus, Open Graph et les schémas communs. Il régénère les articles depuis `content/insights.json`.
 - `scripts/build_pages.py` copie une liste explicite de fichiers publics, génère les fiches d’offres et préremplit les listes dans le HTML initial. `scripts/`, `content/`, `docs/`, `qa/`, Supabase, README, ZIP et `preview.html` sont exclus de la sortie.
-- `sitemap.xml` est celui fourni par Jeremy, sans modification. Le build génère `sitemap-content.xml` pour les articles et offres et ajoute sa déclaration dans le `robots.txt` de sortie.
+- `sitemap.xml` est celui fourni par Jeremy, sans modification. Le build génère `sitemap-content.xml` pour la page Life Sciences, les articles et offres et ajoute sa déclaration dans le `robots.txt` de sortie.
 - `.github/workflows/pages.yml` prépare, teste, compile et valide avant de publier sur GitHub Pages. Il conserve le déclenchement sur `main` et prévoit un rafraîchissement horaire des offres après une publication autorisée. Les tâches planifiées GitHub peuvent être retardées ou désactivées par GitHub : ce n’est pas une garantie de retrait instantané.
 - La configuration de domaine personnalisé et « Enforce HTTPS » doit être vérifiée dans GitHub Pages par le propriétaire. Aucun `CNAME` n’est inventé.
 

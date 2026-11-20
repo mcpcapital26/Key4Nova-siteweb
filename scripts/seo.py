@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = 'https://www.key4nova.com'
+EXTRA_STATIC = ['/en/life-sciences-recruitment/']
 CAREERS = {'fr': '/offres/', 'en': '/en/careers/', 'nl': '/nl/vacatures/'}
 ORGANIZATION = {'@context': 'https://schema.org', '@type': 'EmploymentAgency',
     '@id': DOMAIN + '/#organization', 'name': 'Key4Nova', 'url': DOMAIN + '/',

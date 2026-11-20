@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 import argparse, json, re, shutil, time
 import xml.etree.ElementTree as ET
-from seo import ROOT, DOMAIN, generate_jobs, article_route
+from seo import ROOT, DOMAIN, EXTRA_STATIC, generate_jobs, article_route
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('output');parser.add_argument('base',nargs='?',default='')
@@ -43,7 +43,7 @@ for name in public:
 ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
 static=[e.text.removeprefix(DOMAIN) for e in ET.parse(ROOT/'sitemap.xml').findall('.//s:loc',ns)]
 articles=json.loads((ROOT/'content/insights.json').read_text())
-routes=static+[article_route(a) for a in articles]
+routes=static+EXTRA_STATIC+[article_route(a) for a in articles]
 for route in routes:
  rel=Path(route.strip('/'))/'index.html';(out/rel).parent.mkdir(parents=True,exist_ok=True)
  shutil.copy2(ROOT/rel,out/rel)

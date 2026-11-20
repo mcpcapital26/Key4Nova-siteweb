@@ -5,13 +5,13 @@ from pathlib import Path
 from urllib.parse import urlsplit,unquote
 from bs4 import BeautifulSoup
 import json,re,sys,xml.etree.ElementTree as ET
-from seo import ROOT,DOMAIN,article_route
+from seo import ROOT,DOMAIN,EXTRA_STATIC,article_route
 root=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else ROOT
 base=(sys.argv[2] if len(sys.argv)>2 else '').rstrip('/')
 ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9','x':'http://www.w3.org/1999/xhtml'}
 static=[e.text.removeprefix(DOMAIN) for e in ET.parse(root/'sitemap.xml').findall('.//s:loc',ns)]
 assert len(static)==21
-routes=static+[article_route(a) for a in json.loads((ROOT/'content/insights.json').read_text())]
+routes=static+EXTRA_STATIC+[article_route(a) for a in json.loads((ROOT/'content/insights.json').read_text())]
 if (root/'job-pages.json').exists():
  for versions in json.loads((root/'job-pages.json').read_text()).values():routes+=list(versions.values())
 errors=[];soups={r:BeautifulSoup((root/r.strip('/')/'index.html').read_text(),'html.parser') for r in routes}

@@ -41,11 +41,14 @@ jobs:
           python3 scripts/prepare_seo.py
           python3 scripts/validate.py
           python3 scripts/test_seo.py
+          python3 scripts/test_website_api.py
       - id: pages
         uses: actions/configure-pages@v5
       - name: Build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          WEBSITE_API_MODE: ${{ vars.WEBSITE_API_MODE || 'supabase' }}
+          CRM_WEBSITE_API_BASE: ${{ vars.CRM_WEBSITE_API_BASE }}
         run: python3 scripts/build_pages.py _site "$BASE_PATH"
       - name: Validate published HTML
         env:

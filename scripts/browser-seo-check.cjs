@@ -20,15 +20,19 @@ const feed = [{ id: 97, title: 'Supply Chain Manager', location: 'Limbourg', sec
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.pathname.includes('/functions/v1/website-application')) {
+    if (url.pathname.includes('/functions/v1/website-application') || url.pathname === '/api/public/applications') {
       posts++;
       const body = route.request().postData();
       assert(body.includes('name="consent"')); assert(body.includes('name="language"'));
       return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
     }
-    if (url.pathname.includes('/rest/v1/public_job_offers')) {
+    if (/\/api\/public\/job-offers\/\d+$/.test(url.pathname)) {
       if (mode === 'error') return route.abort();
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mode === 'empty' ? [] : feed) });
+      return route.fulfill({ status: mode === 'empty' ? 404 : 200, contentType: 'application/json', body: JSON.stringify(mode === 'empty' ? {ok:false,code:'job'} : feed[0]) });
+    }
+    if (url.pathname.includes('/rest/v1/public_job_offers') || url.pathname === '/api/public/job-offers') {
+      if (mode === 'error') return route.abort();
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: {'X-Total-Count':mode === 'empty' ? '0' : String(feed.length)}, body: JSON.stringify(mode === 'empty' ? [] : feed) });
     }
     if (url.hostname === 'baseline.test') {
       let file = path.join('/tmp/key4nova-before', url.pathname);

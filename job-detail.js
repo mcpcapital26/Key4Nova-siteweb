@@ -22,12 +22,15 @@
       if (schema) schema.remove();
     }
   }
-  fetch('https://vouupibtbcxlcuwqrnhq.supabase.co/rest/v1/public_job_offers?select=*&id=eq.' + encodeURIComponent(page.dataset.jobDetail), {
+  var mode = document.documentElement.dataset.websiteApiMode;
+  var crm = mode ? mode !== 'supabase' : !!(window.CRMWebsite && window.CRMWebsite.enabled);
+  var load = crm ? Promise.resolve().then(function () { return window.CRMWebsite.offer(page.dataset.jobDetail, controller.signal); }).then(function (job) { return job ? [job] : []; }) : fetch('https://vouupibtbcxlcuwqrnhq.supabase.co/rest/v1/public_job_offers?select=*&id=eq.' + encodeURIComponent(page.dataset.jobDetail), {
     headers: { apikey: 'sb_publishable_rYbBlhO4y_hpiwNG3NggRQ_2ZjCtQVs' }, signal: controller.signal
   }).then(function (response) {
     if (!response.ok) throw new Error('Feed unavailable');
     return response.json();
-  }).then(function (offers) {
+  });
+  load.then(function (offers) {
     if (!Array.isArray(offers)) throw new Error('Invalid feed');
     var job = offers[0];
     var expires = job && (job.valid_through || job.expires_at);

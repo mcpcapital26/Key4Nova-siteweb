@@ -6,6 +6,7 @@
 /_site/
 /__pycache__/
 **/__pycache__/
+/test-runs/
 
 # Local migration review, derived from internal source CSV.
 /qa/redirect-review.csv

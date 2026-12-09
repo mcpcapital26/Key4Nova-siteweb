@@ -4,14 +4,16 @@ Usage: python3 scripts/build_pages.py OUTPUT [BASE_PATH] [--jobs-file PATH]
 """
 from pathlib import Path
 from urllib.request import Request, urlopen
-import argparse, json, re, shutil, time
+import argparse, hashlib, json, re, shutil, time
 import xml.etree.ElementTree as ET
-from seo import ROOT, DOMAIN, EXTRA_STATIC, generate_jobs, article_route
+from seo import ROOT, DOMAIN, EXTRA_STATIC, generate_jobs, article_route, version_assets
+from website_api import configuration, fetch_jobs
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('output');parser.add_argument('base',nargs='?',default='')
 parser.add_argument('--jobs-file',type=Path)
 args=parser.parse_args();out=Path(args.output).resolve();base=args.base.rstrip('/')
+api_config=configuration()
 # Never allow a destructive output path or a directory containing user files.
 if out == ROOT or out in ROOT.parents or out.is_symlink():raise SystemExit('Unsafe output directory')
 if out.exists() and any(out.iterdir()) and not (out/'.key4nova-build').is_file():raise SystemExit('Output is not an owned build directory')
@@ -19,26 +21,19 @@ if out.exists() and any(out.iterdir()) and not (out/'.key4nova-build').is_file()
 if args.jobs_file:
  jobs=json.loads(args.jobs_file.read_text())
 else:
- feed=(ROOT/'job-feed.js').read_text()
- url=re.search(r"var FEED_URL = '([^']+)'",feed)[1]
- key=re.search(r"var PUBLIC_KEY = '([^']+)'",feed)[1]
  for attempt in range(3):
   try:
-   request=Request(url+'?select=*&order=published_at.desc',headers={'apikey':key,'Range':'0-9999','Prefer':'count=exact'})
-   with urlopen(request,timeout=25) as response:
-    if response.status!=200:raise RuntimeError('Incomplete public job feed')
-    jobs=json.load(response)
-    total=response.headers.get('Content-Range','').rsplit('/',1)[-1]
-    if total.isdigit() and len(jobs)<int(total):raise RuntimeError('Truncated public job feed')
+   jobs=fetch_jobs(ROOT,api_config)
    break
   except Exception:
    if attempt==2:raise
    time.sleep(2)
 if out.exists():shutil.rmtree(out)
 out.mkdir(parents=True);(out/'.key4nova-build').touch()
-public=['assets','styles.css','refinements.css','site.js','navigation.js','job-feed.js','job-detail.js','apply-form.js','sitemap.xml','robots.txt','llms.txt']
+public=['assets','styles.css','refinements.css','site.js','navigation.js','job-feed.js','job-detail.js','apply-form.js','website-api.js','sitemap.xml','robots.txt','llms.txt']
 for name in public:
  (shutil.copytree if (ROOT/name).is_dir() else shutil.copy2)(ROOT/name,out/name)
+(out/'website-api-config.js').write_text('window.CRM_WEBSITE_API='+json.dumps(api_config).replace('<','\\u003c')+';\n',encoding='utf-8')
 # Explicit allowlist comes from Jeremy's static sitemap + approved public article content.
 ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
 static=[e.text.removeprefix(DOMAIN) for e in ET.parse(ROOT/'sitemap.xml').findall('.//s:loc',ns)]
@@ -58,6 +53,9 @@ with (out/'robots.txt').open('a') as f:f.write('\nSitemap: '+DOMAIN+'/sitemap-co
 # Asset and navigation paths move for a project preview; canonical/hreflang remain production URLs.
 for path in [*out.rglob('index.html'),out/'404.html']:
  html=path.read_text()
+ html=html.replace('<html', '<html data-website-api-mode="'+api_config['mode']+'"', 1)
+ scripts=''.join('<script src="/'+name+'?v='+hashlib.sha256((out/name).read_bytes()).hexdigest()[:12]+'"></script>' for name in ['website-api-config.js','website-api.js'])
+ html=version_assets(html.replace('</head>',scripts+'</head>',1))
  html=re.sub(r'((?:href|src)=")/(?!/)',lambda m:m[1]+base+'/',html)
  if base:
   html=html.replace('</head>','<meta name="robots" content="noindex"/></head>',1)

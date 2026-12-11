@@ -92,6 +92,20 @@
     },
   }[lang] || null;
   if (!words || !window.fetch || !window.FormData || typeof HTMLDialogElement !== 'function') return;
+  var mode = document.documentElement.dataset.websiteApiMode;
+  var crm = mode ? mode !== 'supabase' : !!(window.CRMWebsite && window.CRMWebsite.enabled);
+  if (crm && (!window.crypto || !window.crypto.getRandomValues)) return;
+  words.errors.conflict = {
+    fr: 'Les informations ont changé depuis le premier essai. Contactez l’équipe avant de recommencer.',
+    nl: 'De gegevens zijn gewijzigd sinds de eerste poging. Neem contact op met het team voordat u opnieuw begint.',
+    en: 'The details changed after the first attempt. Contact the team before starting again.'
+  }[lang];
+  function submissionKey() {
+    var bytes = new Uint8Array(16); window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+    var hex = Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+  }
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -236,9 +250,12 @@
   }
 
   function open(link) {
+    if (submit && submit.disabled) return;
     if (!dialog) build();
     var jobId = link.getAttribute('data-apply-job');
+    var retryKey = current && current.jobId === (jobId || '') && done.hidden ? current.submissionKey : null;
     current = {
+      submissionKey: crm ? (retryKey || submissionKey()) : null,
       jobId: jobId && /^\d+$/.test(jobId) ? jobId : '',
       jobTitle: link.getAttribute('data-apply-title') || '',
       mailto: link.getAttribute('href') || 'mailto:info@key4nova.com',
@@ -259,6 +276,7 @@
   }
 
   function close() {
+    if (submit && submit.disabled) return;
     if (dialog && dialog.open) dialog.close();
   }
 
@@ -342,6 +360,7 @@
       data.append('job_id', current.jobId);
       data.append('language', lang);
       data.append('started_at', String(startedAt));
+      if (crm) data.append('submission_key', current.submissionKey);
       var wait = Math.max(0, startedAt + MIN_FILL_MS - Date.now());
       setTimeout(function () { send(data); }, wait);
     });
@@ -350,12 +369,12 @@
   function send(data) {
     var controller = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (controller) controller.abort(); }, TIMEOUT);
-    fetch(ENDPOINT, {
+    (crm ? Promise.resolve().then(function () { return window.CRMWebsite.submit(data, controller ? controller.signal : undefined); }) : fetch(ENDPOINT, {
       method: 'POST',
       headers: { apikey: PUBLIC_KEY },
       body: data,
       signal: controller ? controller.signal : undefined,
-    })
+    }))
       .then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (body) {
           if (response.ok && body.ok) return null;

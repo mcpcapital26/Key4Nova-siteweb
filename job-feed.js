@@ -164,14 +164,16 @@
   var manifest = (window.KEY4NOVA_JOB_PAGES ? Promise.resolve({ok:true,json:function () { return Promise.resolve(window.KEY4NOVA_JOB_PAGES); }}) : fetch(manifestUrl, { signal: controller ? controller.signal : undefined })).then(function (response) {
     return response.ok ? response.json() : {};
   }).then(function (data) { pageManifest = data; }).catch(function () {});
-  var feed = fetch(FEED_URL + '?select=*&order=published_at.desc', {
+  var mode = document.documentElement.dataset.websiteApiMode;
+  var crm = mode ? mode !== 'supabase' : !!(window.CRMWebsite && window.CRMWebsite.enabled);
+  var feed = (crm ? Promise.resolve().then(function () { return window.CRMWebsite.offers(controller ? controller.signal : undefined); }) : fetch(FEED_URL + '?select=*&order=published_at.desc', {
     headers: { apikey: PUBLIC_KEY },
     signal: controller ? controller.signal : undefined,
   })
     .then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
-    })
+    }))
     .then(function (offers) { return manifest.then(function () { render(offers); }); })
     .catch(function () { /* keep the static message */ })
     .then(function () {

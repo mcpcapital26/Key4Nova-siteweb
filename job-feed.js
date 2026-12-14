@@ -16,6 +16,11 @@
   // offers and nothing else in the CRM. Never put any other Supabase key in this site.
   var PUBLIC_KEY = 'sb_publishable_rYbBlhO4y_hpiwNG3NggRQ_2ZjCtQVs';
   var pageManifest = {};
+  var locations = {};
+  function localizeLocation(value) {
+    var translations = locations[(value || "").trim().toLocaleLowerCase()];
+    return translations ? translations[lang] || value : value;
+  }
   var EXCERPT = 220;
   var TIMEOUT = 8000;
 
@@ -65,7 +70,7 @@
   }
 
   function card(offer) {
-    var place = offer.location || offer.region || '';
+    var place = localizeLocation(offer.location || offer.region || '');
     var mode = offer.work_mode ? words.modes[offer.work_mode] || offer.work_mode : '';
     var text = textFor(offer);
     var article = el('article', 'offer-card');
@@ -164,6 +169,10 @@
   var manifest = (window.KEY4NOVA_JOB_PAGES ? Promise.resolve({ok:true,json:function () { return Promise.resolve(window.KEY4NOVA_JOB_PAGES); }}) : fetch(manifestUrl, { signal: controller ? controller.signal : undefined })).then(function (response) {
     return response.ok ? response.json() : {};
   }).then(function (data) { pageManifest = data; }).catch(function () {});
+  var locationUrl = new URL('job-locations.json', ownScript ? ownScript.src : location.href);
+  var locationDictionary = fetch(locationUrl, { signal: controller ? controller.signal : undefined })
+    .then(function (response) { return response.ok ? response.json() : {}; })
+    .then(function (data) { locations = data; }).catch(function () {});
   var feed = fetch(FEED_URL + '?select=*&order=published_at.desc', {
     headers: { apikey: PUBLIC_KEY },
     signal: controller ? controller.signal : undefined,
@@ -172,7 +181,7 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     })
-    .then(function (offers) { return manifest.then(function () { render(offers); }); })
+    .then(function (offers) { return Promise.all([manifest, locationDictionary]).then(function () { render(offers); }); })
     .catch(function () { /* keep the static message */ })
     .then(function () {
       clearTimeout(timer);

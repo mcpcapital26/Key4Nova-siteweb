@@ -10,6 +10,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = 'https://www.key4nova.com'
 EXTRA_STATIC = ['/en/life-sciences-recruitment/']
 CAREERS = {'fr': '/offres/', 'en': '/en/careers/', 'nl': '/nl/vacatures/'}
+LOCATIONS = json.loads((ROOT/'job-locations.json').read_text())
+
+def localize_location(value, lang):
+    if not value: return value
+    return LOCATIONS.get(value.strip().casefold(), {}).get(lang, value)
+
 ORGANIZATION = {'@context': 'https://schema.org', '@type': 'EmploymentAgency',
     '@id': DOMAIN + '/#organization', 'name': 'Key4Nova', 'url': DOMAIN + '/',
     'logo': DOMAIN + '/assets/key4nova-logo-light.png', 'email': 'info@key4nova.com',
@@ -144,7 +150,7 @@ def job_schema(job,lang,body):
           'identifier':{'@type':'PropertyValue','name':'Key4Nova','value':str(job['id'])},
           'hiringOrganization':{'@type':'Organization','name':'confidential'},
           'jobLocation':{'@type':'Place','address':{'@type':'PostalAddress',
-             'addressRegion':job.get('location') or job['region'],'addressCountry':country}},
+             'addressRegion':localize_location(job.get('location') or job['region'],lang),'addressCountry':country}},
           'url':DOMAIN+job_route(job,lang)}
     expiry=job.get('valid_through') or job.get('expires_at')
     if expiry:data['validThrough']=expiry
@@ -168,14 +174,18 @@ def generate_jobs(out,jobs):
             apply={'fr':'Postuler','en':'Apply','nl':'Solliciteren'}[lang]
             back={'fr':'Toutes les offres','en':'All vacancies','nl':'Alle vacatures'}[lang]
             employer={'fr':'Employeur confidentiel · Via Key4Nova','en':'Confidential employer · Via Key4Nova','nl':'Vertrouwelijke werkgever · Via Key4Nova'}[lang]
-            facts=' · '.join(escape(str(job[k])) for k in ['location','sector','contract_type','work_mode'] if job.get(k))
+            facts=' · '.join(escape(str(localize_location(job[k],lang) if k == 'location' else job[k])) for k in ['location','sector','contract_type','work_mode'] if job.get(k))
             button=f'<a class="btn btn-blue" data-apply="" data-apply-job="{escape(str(job["id"]),quote=True)}" data-apply-title="{escape(job["title"],quote=True)}" href="mailto:info@key4nova.com?subject={quote(job["title"]+" (ref. "+str(job["id"])+")")}">{apply} ↗</a>'
             main=f'<main id="contenu" data-job-detail="{escape(str(job["id"]),quote=True)}"><section class="page-hero careers-hero"><div class="container"><a class="text-link" href="{CAREERS[lang]}">{back}</a><h1>{escape(job["title"])}</h1><p>{employer}</p><p>{facts}</p><p><time datetime="{escape(job.get("published_at") or "",quote=True)}">{escape((job.get("published_at") or "")[:10])}</time></p></div></section><section class="section"><article class="container legal-text">{body}<div id="candidature">{button}</div><p data-job-unavailable hidden></p></article></section></main>'
             schema=job_schema(job,lang,body)
             if schema is None:skipped.append(route)
             html=shell((ROOT/CAREERS[lang].strip('/')/'index.html').read_text(),job['title'],' '.join(text.split())[:160],main)
             html=html.replace('</body>','<script src="/job-detail.js" defer></script></body>')
-            html=enrich(html,route,dict(available,**{'x-default':available.get('fr') or next(iter(available.values()))}),schema)
+            soup=BeautifulSoup(html, 'html.parser')
+            for link in soup.select('.language-options a[hreflang]'):
+                code=link.get('hreflang')
+                if code in CAREERS: link['href']=available.get(code, CAREERS[code])
+            html=enrich(str(soup),route,dict(available,**{'x-default':available.get('fr') or next(iter(available.values()))}),schema)
             p=out/route.strip('/')/'index.html';p.parent.mkdir(parents=True,exist_ok=True);p.write_text(html)
             routes.append(route)
         # Each list can expose the actual available language, without pretending to translate it.

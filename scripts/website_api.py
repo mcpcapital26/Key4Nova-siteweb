@@ -34,7 +34,7 @@ def fetch_jobs(root, config, opener=urlopen):
             return rows
     rows, seen, expected = [], set(), None
     while True:
-        with opener(Request(config['base']+'/job-offers?limit=200&offset='+str(len(rows))), timeout=25) as response:
+        with opener(Request(config['base']+'/job-offers?limit=200&offset='+str(len(rows)), headers={'User-Agent': 'VersamWebsitePublisher/1.0'}), timeout=25) as response:
             if response.status != 200:raise ValueError('CRM vacancies unavailable')
             total = response.headers.get('X-Total-Count', '')
             if not total.isdigit() or int(total) > 100000 or (expected is not None and int(total) != expected):raise ValueError('Missing or changed vacancy count')
